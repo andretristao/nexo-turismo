@@ -42,7 +42,7 @@ begin
   if array_length(grupo,1) > 0 then perform emitir_voucher(grupo, est); end if;
 end $$;
 
-update vouchers set criado_em = valido_de + time '09:00';
+update vouchers set criado_em = least(valido_de - 1 + time '18:00', now() - interval '1 hour');
 
 -- 85% pagos (exceto os que chegam no futuro)
 select baixar_cobranca(c.id, 'demo') from cobrancas c join vouchers v on v.id = c.voucher_id

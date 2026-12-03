@@ -17,7 +17,7 @@ Deno.serve(async req => {
   try {
     const { cobranca_id } = await req.json()
     // Cliente com o JWT do usuário: só enxerga cobranças que a RLS permite
-    const user = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!,
+    const user = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY') ?? req.headers.get('apikey')!,
       { global: { headers: { Authorization: req.headers.get('Authorization')! } } })
     const { data: c, error } = await user.from('cobrancas')
       .select('*, vouchers(codigo, estabelecimentos(razao_social, cnpj, email))').eq('id', cobranca_id).single()
