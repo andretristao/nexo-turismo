@@ -1,6 +1,6 @@
 // Gera cobrança Pix/boleto no Asaas para uma linha de `cobrancas` (item 11 do checklist).
 // Secrets: ASAAS_API_KEY, ASAAS_URL (https://sandbox.asaas.com/api/v3 ou https://api.asaas.com/v3),
-//          ASAAS_CUSTOMER_ID (opcional: cliente padrão quando o estabelecimento não tem CPF/CNPJ válido)
+//          ASAAS_CUSTOMER_ID (opcional: id cus_... ou CPF/CNPJ do cliente padrão, usado quando o estabelecimento não tem CPF/CNPJ válido)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 
 const cors = {
@@ -42,6 +42,11 @@ Deno.serve(async req => {
         customer = found.data?.[0]?.id ?? (await asaas('/customers', { method: 'POST',
           body: JSON.stringify({ name: est.razao_social, cpfCnpj: doc, email: est.email }) })).id
       } catch (_) { /* documento inválido no gateway: usa o cliente padrão */ }
+    }
+    // ASAAS_CUSTOMER_ID pode ser o id (cus_...) ou o CPF/CNPJ de um cliente já cadastrado no Asaas
+    if (customer && !customer.startsWith('cus_')) {
+      const found = await asaas(`/customers?cpfCnpj=${customer.replace(/\D/g, '')}`)
+      customer = found.data?.[0]?.id
     }
     if (!customer) throw new Error('configure ASAAS_CUSTOMER_ID ou cadastre CPF/CNPJ válido')
 
