@@ -1,2 +1,6 @@
+# As duas funções validam o acesso por conta própria (RLS/código do voucher e token do Asaas)
+[functions.cobranca-pix]
+verify_jwt = false
+
 [functions.asaas-webhook]
 verify_jwt = false

@@ -62,3 +62,23 @@ pre { font-size: .75rem; white-space: pre-wrap; max-width: 520px; }
   header, nav, button, .topo button { display: none !important; }
   main { margin: 0; }
 }
+/* Portal do Visitante */
+.portal header { background: var(--verde); color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.portal header .marca { color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+.portal header nav { display: flex; gap: 16px; flex-wrap: wrap; }
+.portal header nav a { color: #fff; opacity: .85; text-decoration: none; }
+.portal header nav a.active { opacity: 1; border-bottom: 2px solid #fff; }
+.portal main { margin: 0 auto; max-width: 1000px; padding: 24px 16px; }
+.portal footer { text-align: center; color: var(--cinza); font-size: .85rem; padding: 24px 16px; }
+.hero { background: linear-gradient(135deg, #1f6f50, #4a9a6e); color: #fff; border-radius: 16px; padding: 32px; margin-bottom: 20px; }
+.hero h1 { font-size: 1.8rem; } .hero p { max-width: 680px; line-height: 1.5; }
+.hero .botao { background: #fff; color: var(--verde); } .hero .botao.sec { background: transparent; color: #fff; border-color: #fff; }
+.passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.aceite { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--texto); margin: 12px 0; }
+.ok-texto { color: #17643f; font-weight: 600; }
+.barras { display: flex; flex-direction: column; gap: 8px; }
+.barra-linha { display: grid; grid-template-columns: 120px 1fr 90px; gap: 8px; align-items: center; font-size: .9rem; }
+.barra-linha div { background: #eef2ee; border-radius: 6px; height: 14px; overflow: hidden; }
+.barra-linha i { display: block; height: 100%; background: var(--verde2); border-radius: 6px; }
+.barra-linha b { text-align: right; }
+@media (max-width: 600px) { .barra-linha { grid-template-columns: 80px 1fr 70px; } .hero { padding: 22px; } }
