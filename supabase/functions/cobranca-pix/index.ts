@@ -1,0 +1,55 @@
+// Gera cobrança Pix/boleto no Asaas para uma linha de `cobrancas` (item 11 do checklist).
+// Secrets: ASAAS_API_KEY, ASAAS_URL (https://sandbox.asaas.com/api/v3 ou https://api.asaas.com/v3),
+//          ASAAS_CUSTOMER_ID (opcional: cliente padrão quando o estabelecimento não tem CPF/CNPJ válido)
+import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+const ASAAS = Deno.env.get('ASAAS_URL') ?? 'https://sandbox.asaas.com/api/v3'
+const asaas = (path: string, init: RequestInit = {}) =>
+  fetch(ASAAS + path, { ...init, headers: { 'Content-Type': 'application/json', access_token: Deno.env.get('ASAAS_API_KEY')!, ...(init.headers ?? {}) } })
+    .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(JSON.stringify(j.errors ?? j)); return j })
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  try {
+    const { cobranca_id } = await req.json()
+    // Cliente com o JWT do usuário: só enxerga cobranças que a RLS permite
+    const user = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!,
+      { global: { headers: { Authorization: req.headers.get('Authorization')! } } })
+    const { data: c, error } = await user.from('cobrancas')
+      .select('*, vouchers(codigo, estabelecimentos(razao_social, cnpj, email))').eq('id', cobranca_id).single()
+    if (error || !c) throw new Error('cobrança não encontrada')
+    if (c.status !== 'pendente') throw new Error('cobrança não está pendente')
+
+    const est = c.vouchers?.estabelecimentos
+    let customer = Deno.env.get('ASAAS_CUSTOMER_ID')
+    const doc = est?.cnpj?.replace(/\D/g, '')
+    if (doc) {
+      try {
+        const found = await asaas(`/customers?cpfCnpj=${doc}`)
+        customer = found.data?.[0]?.id ?? (await asaas('/customers', { method: 'POST',
+          body: JSON.stringify({ name: est.razao_social, cpfCnpj: doc, email: est.email }) })).id
+      } catch (_) { /* documento inválido no gateway: usa o cliente padrão */ }
+    }
+    if (!customer) throw new Error('configure ASAAS_CUSTOMER_ID ou cadastre CPF/CNPJ válido')
+
+    const venc = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+    const pay = await asaas('/payments', { method: 'POST', body: JSON.stringify({
+      customer, billingType: 'UNDEFINED', value: Number(c.valor), dueDate: venc,
+      description: `Taxa de Fomento e Infraestrutura Turística - voucher ${c.vouchers.codigo}`,
+      externalReference: c.id,
+    }) })
+    const pix = await asaas(`/payments/${pay.id}/pixQrCode`).catch(() => null)
+
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    await admin.from('cobrancas').update({
+      gateway: 'asaas', gateway_id: pay.id, link_pagamento: pay.invoiceUrl, pix_copia_cola: pix?.payload ?? null,
+    }).eq('id', c.id)
+    return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, 'Content-Type': 'application/json' } })
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String((e as Error).message) }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } })
+  }
+})
