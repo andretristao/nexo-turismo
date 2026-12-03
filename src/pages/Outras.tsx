@@ -27,6 +27,7 @@ export function Login() {
         {erro && <p className="erro">{erro}</p>}
         <button type="submit">Entrar</button>
         <button type="button" className="link" onClick={esqueci}>Esqueci minha senha</button>
+        <p className="centro"><a href="/portal">Sou visitante: ir para o Portal do Visitante</a></p>
       </form>
     </div>
   )

@@ -7,6 +7,7 @@ import { NovoVoucher, VoucherDetalhe, Vouchers } from './pages/Vouchers'
 import Validar from './pages/Validar'
 import Relatorios from './pages/Relatorios'
 import { Auditoria, Login, Painel, Suporte, Usuarios } from './pages/Outras'
+import { PortalCadastro, PortalInicio, PortalTransparencia, PortalVoucher } from './pages/Portal'
 
 const PAPEL: Record<string, string> = { admin: 'Administrador', secretaria: 'Secretaria', estabelecimento: 'Hospedagem/operadora', fiscal: 'Fiscal' }
 
@@ -70,5 +71,18 @@ function Portao() {
 }
 
 export default function App() {
-  return <AuthProvider><BrowserRouter><Portao /></BrowserRouter></AuthProvider>
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/portal" element={<PortalInicio />} />
+          <Route path="/portal/cadastro" element={<PortalCadastro />} />
+          <Route path="/portal/voucher" element={<PortalVoucher />} />
+          <Route path="/portal/voucher/:codigo" element={<PortalVoucher />} />
+          <Route path="/portal/transparencia" element={<PortalTransparencia />} />
+          <Route path="*" element={<Portao />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
 }
